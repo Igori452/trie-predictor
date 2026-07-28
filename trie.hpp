@@ -11,15 +11,18 @@
 
 #include <iostream>
 
+#include <algorithm>
+
 template<typename T>
 class trie 
 {
 
     private:
+        size_t count;
         std::map<T, trie> tries;
 
     public:
-        trie() = default;
+        trie();
 
         template<typename It>
         void insert(It it, It end_it);
@@ -44,10 +47,14 @@ class trie
 };
 
 template<typename T>
+trie<T>::trie() : count(0) {}
+
+template<typename T>
 template<typename It>
 void trie<T>::insert(It it, It end_it) 
 {
     if (it == end_it) return;
+    tries[*it].count += 1;
     tries[*it].insert(std::next(it), end_it);
 }
 
@@ -96,11 +103,25 @@ void trie<T>::print(std::vector<T>& container) const
     {
         std::copy(std::begin(container), std::end(container), std::ostream_iterator<T>{std::cout, " "});
         std::cout << "\n";
+        return;
     }
-    for (const auto& p : tries) 
+
+    std::vector<std::reference_wrapper<const std::pair<const T, trie>>> sortedTries {};
+
+    sortedTries.reserve(tries.size());
+
+    std::transform(std::begin(tries), std::end(tries), std::back_inserter(sortedTries), [](const auto& obj){
+        return std::ref(obj);
+    });
+    
+    std::sort(std::begin(sortedTries), std::end(sortedTries), [](const auto& obj1, const auto& obj2){
+        return (obj1.get().second.count > obj2.get().second.count);
+    });
+
+    for (const auto& p : sortedTries) 
     {
-        container.push_back(p.first);
-        p.second.print(container);
+        container.push_back(p.get().first);
+        p.get().second.print(container);
         container.pop_back();
     }
 }
