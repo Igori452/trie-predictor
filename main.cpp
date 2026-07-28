@@ -2,29 +2,43 @@
 
 #include <string>
 
+#include <fstream>
+#include <sstream>
+
+static void promt() 
+{
+    std::cout << "Next input please:\n > ";
+}
+
 int main() 
 {
 
     trie<std::string> t;
-    t.insert({"hi", "how", "are", "you"});
-    t.insert({"hi", "i", "am", "great", "thanks"});
-    t.insert({"what", "are", "you", "doing"});
-    t.insert({"i", "am", "watching", "a", "movie"});
-    t.insert({"i", "am", "smart"});
+    std::fstream file {"db.txt"};
+    if (!file.is_open()) return 0;
 
-    std::cout << "Record sentences:\n";
-    t.print();
-
-    std::cout << "\npossible suggestions after \"hi\":\n";
-    if (auto res {t.subtrie({"hi"})}; res)
+    for (std::string line; getline(file, line);) 
     {
-        res->get().print();
+        std::istringstream stream_line {line};
+        t.insert(std::istream_iterator<std::string> {stream_line}, {});
     }
-
-    std::cout << "\npossible suggestions after \"i am\":\n";
-    if (auto res {t.subtrie({"i", "am"})}; res)
+    
+    promt();
+    for (std::string line; getline(std::cin, line);) 
     {
-        res->get().print();
+        std::istringstream stream_line {line};
+        if (auto res {t.subtrie(std::istream_iterator<std::string> {stream_line}, {})}; res)
+        {
+            std::cout << "Suggestions:\n";
+            res->get().print();
+        }
+        else 
+        {
+            std::cout << "No suggestions found.\n";
+        }
+
+        std::cout << "-----------------------\n";
+        promt();
     }
 
     return 0;
